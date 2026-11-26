@@ -24,6 +24,10 @@ same version (2.0), with what the FM-1 cannot do:
 - **The DAW**: the input's and the VOICE's settings are automatable parameters; the projects, settings and samples are
   saved in the DAW's project.
 
+New in 2.1.8 (as Arctic Scream 2.1.8 on the FM-1): **DRIFT** (RETURN, tapped a fourth time: the FM-1's HOME), the mix
+moving by itself: the tracks' levels wander slowly, each walks round the stereo field, and a track fading sounds far off.
+AMOUNT, PACE, WANDER and DISTANCE; at OFF the mix stays as set. After TheGrizard's After Images.
+
 New in 2.1.7 (as Arctic Scream 2.1.7 on the FM-1): **SUSTAIN**, a sustain pedal's CC 64 from a MIDI keyboard holds the
 notes you let go until it comes up; a note played again meanwhile starts afresh.
 
