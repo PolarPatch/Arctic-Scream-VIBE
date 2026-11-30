@@ -53,7 +53,7 @@ static const char *const SEQ_MODE_SHORT[SEQ_NMODE] = {"FWD", "BWD", "PONG", "RND
 static uint32_t seq_ticks;                      /* audio: ticks since PLAY (the bars) */
 static volatile int32_t seq_recall = -1;        /* main loop: a slot to come in at the next bar (-1: none); audio: -1 */
 static void slot_apply_isr(uint32_t s);         /* (store.c) */
-enum { CK_INT, CK_OUT, CK_USB, CK_TRS, CK_N };  /* (clock.c: CLOCK, INT .. TRS) */
+enum { CK_INT, CK_OUT, CK_USB, CK_TRS, CK_LINK, CK_N };  /* (clock.c: CLOCK, INT .. TRS; 2.1.9 LINK, net.c) */
 static volatile uint32_t ck_mode;               /* (clock.c) */
 static void ck_out(uint32_t st, uint32_t rem);  /* (clock.c: CLOCK INT+OUT, a message out at its time: STOP's) */
 static int slot_used(uint32_t s);
@@ -206,8 +206,24 @@ static void seq_rewind(void)                    /* audio: all four from their fi
         seq[t].t = 0, seq[t].dir = 1, seq[t].r_left = 0;
     }
 }
-static void seq_jump(uint32_t s)                /* audio: slot s in now (a slot recalled, the song's next), all four from
-                                                 * their first step, the notes of before released first */
+static void seq_place(void)                     /* (2.2.0, after GR!MM 3.0) audio: a slot came in while playing: no track
+                                                 * restarts, each keeps its place (its step and how far into it), wrapped
+                                                 * into its new length if that is shorter */
+{
+    uint32_t t;
+    for (t = 0; t < NT; t++) {
+        seq_trk_t *S = &seq[t];
+        int32_t n = seq_steps(S);
+        if (S->pos >= n) S->pos %= n;
+        if ((uint32_t)S->t >= (uint32_t)SEQ_DIV_T[clamp(S->div, 0, 7)]) S->t = 0;   /* (a shorter step than the one it
+                                                 * was in) */
+        S->r_left = 0;
+    }
+}
+static void seq_jump(uint32_t s, int keep)      /* audio: slot s in now (a slot recalled, the song's next or first), the
+                                                 * notes of before released first; keep (2.2.0: while it plays): every
+                                                 * track on from its place (seq_place), else all four from their first
+                                                 * step */
 {
     uint32_t t, i;
     for (t = 0; t < NT; t++)
@@ -217,7 +233,8 @@ static void seq_jump(uint32_t s)                /* audio: slot s in now (a slot 
                 seq[t].off_left[i] = 0;
             }
     if (slot_used(s)) slot_apply_isr(s);
-    seq_rewind();
+    if (keep) seq_place();
+    else seq_rewind();
 }
 
 #include "song.c"                               /* song mode: the chain of slots, played and recorded */
@@ -253,11 +270,11 @@ static int seq_tick(void)                       /* audio: a tick while playing (
 {
     uint32_t t;
     if (song_tick()) return 1;                  /* (a pass's end: the song's next step; the song over: stopped) */
-    if (seq_recall >= 0 && song_rec != 2u && !(seq_ticks % SEQ_BAR)) {   /* a slot recalled: in at the bar, from
-                                                 * step 1 (song record: at the pass's end, song.c) */
+    if (seq_recall >= 0 && song_rec != 2u && !(seq_ticks % SEQ_BAR)) {   /* a slot recalled: in at the bar, every
+                                                 * track on from its place (2.2.0; song record: at the pass's end, song.c) */
         uint32_t s = (uint32_t)seq_recall;
         seq_recall = -1;
-        seq_jump(s);
+        seq_jump(s, 1);
     }
     seq_ticks++;
     for (t = 0; t < NT; t++) {
