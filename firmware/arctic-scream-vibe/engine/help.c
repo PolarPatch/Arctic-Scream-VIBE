@@ -33,6 +33,7 @@ static const char *const HELP_TXT[NPAGE][4] = {
     [PG_DRIVE] = {"HOW HARD IT IS DRIVEN", "THE KIND OF DRIVE", "BRIGHTER OR DARKER", "HOW MUCH OF IT"},
     [PG_SCALE] = {"THE SCALE'S ROOT", "WHICH NOTES THE KEYS PLAY", "PURE TUNINGS FOR DRONES", 0},
     [PG_ARP] = {"THE NOTES' ORDER", "HOW FAST", "OVER HOW MANY OCTAVES", "HOW LONG EACH NOTE"},
+    [PG_NET] = {"OFF, A NETWORK, OR HOTSPOT", "TEMPO AND PLAY WITH LINK", "MIDI OVER BLUETOOTH", 0},
     [PG_SYS4] = {"THE SPEAKER'S OWN SOUND", "THESE LINES, ON OR OFF", "HOW HARD THE KEYS ARE PLAYED", 0},
 };
 static const char *help_sound(uint32_t e, uint32_t k)   /* the SOUND page's, by its source (0: none) */
@@ -41,6 +42,7 @@ static const char *help_sound(uint32_t e, uint32_t k)   /* the SOUND page's, by 
     static const char *const BG[4] = {"HOW HARD IT GUSTS", "THE WIND'S WHISTLE", "A FAR STORM .. HISS", "SNOW TICKING"};
     static const char *const HW[4] = {"HOW HARD IT HOWLS", "THE LOOP'S BODY", "HOW DARK", "HOW HARD IT IS DRIVEN"};
     static const char *const DP[4] = {"HOW FAR DOWN IT REACHES", "PURE .. WARM AND ROUGH", "HOW IT WANDERS, BREATHES", "A FAR RUMBLE .. OPEN"};
+    if (e == ENG_DEEP && !k && dp_cell(trk[sel].p[ENG_DEEP][0])) return "KEYS WAKE ITS FOUR";   /* (2.2: CELL) */
     return e == ENG_DEEP ? DP[k & 3u] : e == ENG_JIEKNA ? JN[k & 3u] : e == ENG_BIEGGA ? BG[k & 3u] : e == ENG_HOWL ? HW[k & 3u] : 0;
 }
 static void help_knob(uint32_t pg, uint32_t k)  /* knob k + 1 turned on page pg: its line, if HELP is on */
